@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fullstack Calculator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body {
+            background-color: #e8ebf0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .calculator {
+            width: 320px;
+            margin: 50px auto;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+            box-shadow: 0px 8px 20px rgba(0,0,0,0.15);
+        }
+        #display {
+            width: 100%;
+            height: 60px;
+            background: #f0f0f0;
+            color: #333;
+            font-size: 28px;
+            text-align: right;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            box-shadow: inset 0px 2px 5px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .buttons button {
+            width: 100%;
+            height: 60px;
+            font-size: 20px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .buttons button:hover {
+            transform: scale(1.05);
+        }
+        .num {
+            background: #ffffff;
+            color: #333;
+            box-shadow: 0px 2px 5px rgba(0,0,0,0.1);
+        }
+        .operator {
+            background: #a3c4f3;
+            color: #1a1a1a;
+        }
+        .equal {
+            background: #7ac7a9;
+            color: white;
+            grid-column: span 2;
+        }
+        #history {
+            margin-top: 25px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fff;
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0,0,0,0.1);
+        }
+        #history li {
+            list-style: none;
+            padding: 3px 0;
+            font-size: 16px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div id="display">0</div>
+        <div class="buttons">
+            <button class="num" onclick="press('7')">7</button>
+            <button class="num" onclick="press('8')">8</button>
+            <button class="num" onclick="press('9')">9</button>
+            <button class="operator" onclick="press('/')">/</button>
+
+            <button class="num" onclick="press('4')">4</button>
+            <button class="num" onclick="press('5')">5</button>
+            <button class="num" onclick="press('6')">6</button>
+            <button class="operator" onclick="press('*')">*</button>
+
+            <button class="num" onclick="press('1')">1</button>
+            <button class="num" onclick="press('2')">2</button>
+            <button class="num" onclick="press('3')">3</button>
+            <button class="operator" onclick="press('-')">-</button>
+
+            <button class="num" onclick="press('0')">0</button>
+            <button class="num" onclick="press('.')">.</button>
+            <button class="equal" onclick="calculate()">=</button>
+            <button class="operator" onclick="press('+')">+</button>
+        </div>
+    </div>
+
+    <h4 class="text-center mt-4">History</h4>
+    <ul id="history">
+        {% for h in history %}
+            <li>{{ h.num1 }} {{ h.operator }} {{ h.num2 }} = {{ h.result }}</li>
+        {% endfor %}
+    </ul>
+
+    <script>
+        let currentInput = '';
+        let operator = '';
+        let num1 = '';
+
+        function press(val) {
+            if (['+', '-', '*', '/'].includes(val)) {
+                if (!num1) {
+                    num1 = currentInput;
+                    operator = val;
+                    currentInput = '';
+                }
+            } else {
+                currentInput += val;
+            }
+            $('#display').text(num1 + operator + currentInput);
+        }
+
+        function calculate() {
+            if (!num1 || !operator || !currentInput) return;
+            let num2 = currentInput;
+
+            $.ajax({
+                url: "{% url 'calculate' %}",
+                type: "POST",
+                data: {
+                    num1: num1,
+                    num2: num2,
+                    op: operator === '+' ? 'add' :
+                        operator === '-' ? 'sub' :
+                        operator === '*' ? 'mul' : 'div',
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                success: function(response) {
+                    $('#display').text(response.result);
+                    $('#history').prepend(`<li>${num1} ${operator} ${num2} = ${response.result}</li>`);
+                    num1 = '';
+                    operator = '';
+                    currentInput = '';
+                },
+                error: function() {
+                    $('#display').text('Error!');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
